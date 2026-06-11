@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Ticket Cyber Dashboard Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #f4f7fc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --primary: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #06b6d4;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top right, #e2e8f0 0%, #f1f5f9 100%);
+            margin: 0;
+            padding: 30px 20px;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 🪐 สไตล์หน้ารอโหลดสุดล้ำ (Futuristic Loading Overlay) */
+        #loadingOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.95);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease, visibility 0.5s;
+        }
+
+        .spinner-box {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .circle-outer {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 4px solid transparent;
+            border-top-color: var(--primary);
+            border-bottom-color: var(--info);
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+        }
+
+        .circle-inner {
+            position: absolute;
+            width: 70%;
+            height: 70%;
+            border: 4px solid transparent;
+            border-left-color: var(--success);
+            border-right-color: var(--warning);
+            border-radius: 50%;
+            animation: spinReverse 1s linear infinite;
+        }
+
+        .ai-icon {
+            font-size: 24px;
+            color: #ffffff;
+            animation: pulse 2s infinite;
+        }
+
+        .loading-text {
+            color: #ffffff;
+            margin-top: 25px;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .loading-sub {
+            color: var(--text-sub);
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        /* 🎛️ โครงสร้างหลักแดชบอร์ด */
+        .container {
+            width: 100%;
+            max-width: 750px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            position: relative;
+        }
+
+        .header-wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 15px;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(to right, #1e3a8a, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-refresh {
+            background: #f1f5f9;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            cursor: pointer;
+            color: var(--text-main);
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+        }
+
+        .btn-refresh:hover {
+            background: #e2e8f0;
+            transform: rotate(180deg);
+            color: var(--primary);
+        }
+
+        /* 💡 กล่องรายงานสรุปความเห็น AI */
+        .ai-box {
+            background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+            border-left: 5px solid var(--primary);
+            padding: 15px 20px;
+            border-radius: 0 16px 16px 0;
+            text-align: left;
+            margin-bottom: 25px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .ai-title {
+            font-weight: 700;
+            color: #1e40af;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 📊 สไตล์กล่องรายการสถิติเรียงแถวตามสั่ง (Total, New, Assigned...) */
+        .status-list-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: left;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 15px;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+
+        .status-item:last-child {
+            border-bottom: none;
+        }
+
+        .status-item span {
+            font-weight: 800;
+            font-size: 16px;
+        }
+
+        .status-n {
+            color: #4e73df;
+        }
+
+        .status-a {
+            color: #f6c23e;
+        }
+
+        .status-p {
+            color: #e74a3b;
+        }
+
+        .status-s {
+            color: #1cc88a;
+        }
+
+        .status-c {
+            color: #36b9cc;
+        }
+
+        /* 📊 การ์ดตัวเลขสถิติย่อ (KPI Cards Grid) */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 16px;
+            border: 1px solid #f1f5f9;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .metric-card .num {
+            font-size: 22px;
+            font-weight: 800;
+            margin-top: 4px;
+        }
+
+        .metric-card .label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-sub);
+            text-transform: uppercase;
+        }
+
+        .card-total {
+            border-top: 4px solid #64748b;
+        }
+
+        .card-new {
+            border-top: 4px solid #4e73df;
+            color: #4e73df;
+        }
+
+        .card-assigned {
+            border-top: 4px solid #f6c23e;
+            color: #f6c23e;
+        }
+
+        .card-pending {
+            border-top: 4px solid #e74a3b;
+            color: #e74a3b;
+        }
+
+        .card-solved {
+            border-top: 4px solid #1cc88a;
+            color: #1cc88a;
+        }
+
+        .card-closed {
+            border-top: 4px solid #36b9cc;
+            color: #36b9cc;
+        }
+
+        .chart-box {
+            position: relative;
+            margin: 0 auto;
+            max-width: 360px;
+        }
+
+        /* สไตล์หน้าต่าง Pop-up (Modal) สไตล์กระจกฝ้าล้ำ ๆ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.3);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 70vh;
+            overflow-y: auto;
+            text-align: left;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 18px;
+            right: 22px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #94a3b8;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: #475569;
+        }
+
+        .modal-title {
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 12px;
+            margin-top: 0;
+            color: #1e3a8a;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .ticket-item {
+            background: #f8fafc;
+            padding: 14px 16px;
+            border-left: 5px solid var(--primary);
+            margin: 12px 0;
+            border-radius: 4px 16px 16px 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.01);
+        }
+
+        .badge {
+            font-size: 13px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 8px;
+            width: fit-content;
+        }
+
+        .badge-id {
+            background: #eff6ff;
+            color: #1e40af;
+        }
+
+        .badge-location {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Animations */
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes spinReverse {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(-360deg);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+
+            50% {
+                transform: scale(1.1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.96);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="loadingOverlay">
+        <div class="spinner-box">
+            <div class="circle-outer"></div>
+            <div class="circle-inner"></div>
+            <i class="fa-solid fa-brain ai-icon"></i>
+        </div>
+        <div class="loading-text">กำลังเปิดระบบดึงข้อมูลทิกเก็ต...</div>
+        <div class="loading-sub">สมองกลกำลังประมวลผลและแยกแยะประเภทสรุปส่งหน้างาน</div>
+    </div>
+
+    <div class="container">
+        <div class="header-wrap">
+            <h2><i class="fa-solid fa-chart-pie"></i> IT Ticket Command Dashboard</h2>
+            <button class="btn-refresh" onclick="refreshData()" title="ดึงข้อมูลล่าสุดสดๆ"><i
+                    class="fa-solid fa-rotate"></i></button>
+        </div>
+
+        <div class="ai-box" id="summaryWrapper" style="display: none;">
+            <div class="ai-title"><i class="fa-solid fa-bolt"></i> AI Executive Insights</div>
+            <div id="aiSummaryText">ระบบกำลังเรียบเรียงสรุปรายงานจากหลังบ้าน...</div>
+        </div>
+
+        <div id="exactStatusSummary"></div>
+
+        <div class="metrics-grid">
+            <div class="metric-card card-total">
+                <div class="num" id="m-total">0</div>
+                <div class="label">Total</div>
+            </div>
+            <div class="metric-card card-new">
+                <div class="num" id="m-new">0</div>
+                <div class="label">New</div>
+            </div>
+            <div class="metric-card card-assigned">
+                <div class="num" id="m-assigned">0</div>
+                <div class="label">Assigned</div>
+            </div>
+            <div class="metric-card card-pending">
+                <div class="num" id="m-pending">0</div>
+                <div class="label">Pending</div>
+            </div>
+            <div class="metric-card card-solved">
+                <div class="num" id="m-solved">0</div>
+                <div class="label">Solved</div>
+            </div>
+            <div class="metric-card card-closed">
+                <div class="num" id="m-closed">0</div>
+                <div class="label">Closed</div>
+            </div>
+        </div>
+
+        <div class="chart-box">
+            <canvas id="ticketChart"></canvas>
+        </div>
+    </div>
+
+    <div id="detailsModal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h3 id="modalTitle" class="modal-title">รายละเอียดทิกเก็ต</h3>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const N8N_API_URL = 'https://n8n.sysnect.co.th/webhook/tickets-data';
+        let n8nData = null;
+        let myChart = null;
+
+        // ฟังก์ชันสั่งแสดงผลและปิดหน้ารอโหลดแบบนุ่มนวล
+        function showLoader(text = "กำลังดึงข้อมูลทิกเก็ต...") {
+            const loader = document.getElementById('loadingOverlay');
+            loader.querySelector('.loading-text').innerText = text;
+            loader.style.visibility = 'visible';
+            loader.style.opacity = '1';
+        }
+
+        function hideLoader() {
+            const loader = document.getElementById('loadingOverlay');
+            loader.style.opacity = '0';
+            setTimeout(() => { loader.style.visibility = 'hidden'; }, 500);
+        }
+
+        // ฟังก์ชันหลักดึงข้อมูลจาก n8n
+        async function fetchTicketData() {
+            try {
+                const response = await fetch(N8N_API_URL);
+                if (!response.ok) throw new Error('ระบบหลังบ้านไม่ตอบสนอง');
+
+                const rawData = await response.json();
+                console.log("📦 Received Data:", rawData);
+
+                if (Array.isArray(rawData)) {
+                    n8nData = rawData[0]?.json || rawData[0];
+                } else if (rawData && rawData.json) {
+                    n8nData = rawData.json;
+                } else {
+                    n8nData = rawData;
+                }
+
+                updateDashboardWidgets();
+                initChart();
+                hideLoader();
+            } catch (error) {
+                console.error('Fetch error:', error);
+                hideLoader();
+                alert('❌ พังจุดดึงข้อมูล: ' + error.message + '\nกรุณาตรวจสวิตช์ Active ใน n8n นะครับ');
+            }
+        }
+
+        // ฟังก์ชันเติมตัวเลขนับจำนวนลงการ์ดสถิติ (KPI Cards) และลิสต์ตัวอักษรเรียงแถวตามสั่ง
+        function updateDashboardWidgets() {
+            if (!n8nData) return;
+
+            // 🔥 จุดแก้ไขสำคัญ: สั่งพ่นโครงสร้างสถิติตามสั่งจากหลังบ้านลงกล่องเมื่อดึงข้อมูลเสร็จแล้ว
+            if (n8nData.text_summary) {
+                document.getElementById('exactStatusSummary').innerHTML = n8nData.text_summary;
+            } else {
+                document.getElementById('exactStatusSummary').innerHTML = '';
+            }
+
+            // เติมข้อความสรุป AI
+            const summaryBox = document.getElementById('summaryWrapper');
+            const summaryText = document.getElementById('aiSummaryText');
+            if (n8nData.summary) {
+                summaryText.innerText = n8nData.summary;
+                summaryBox.style.display = 'block';
+            } else {
+                summaryBox.style.display = 'none';
+            }
+
+            // ดึงค่าสถิติตัวเลข
+            const values = n8nData.values ? n8nData.values.map(Number) : [0, 0, 0, 0, 0];
+            const pb = n8nData.project_breakdown || {};
+
+            const countNew = values[0] || (pb.new || pb.NEW || []).length;
+            const countAssigned = values[1] || (pb.assigned || pb.ASSIGNED || []).length;
+            const countPending = values[2] || (pb.pending || pb.PENDING || []).length;
+            const countSolved = values[3] || (pb.solved || pb.SOLVED || []).length;
+            const countClosed = values[4] || (pb.closed || pb.CLOSED || []).length;
+            const countTotal = countNew + countAssigned + countPending + countSolved + countClosed;
+
+            // บรรจุลงการ์ดโชว์ตัวเลขหราบนจอ
+            document.getElementById('m-total').innerText = countTotal;
+            document.getElementById('m-new').innerText = countNew;
+            document.getElementById('m-assigned').innerText = countAssigned;
+            document.getElementById('m-pending').innerText = countPending;
+            document.getElementById('m-solved').innerText = countSolved;
+            document.getElementById('m-closed').innerText = countClosed;
+        }
+
+        // ฟังก์ชันวาดวงกราฟชาร์ต
+        function initChart() {
+            if (!n8nData) return;
+
+            if (typeof ChartDataLabels !== 'undefined') {
+                Chart.register(ChartDataLabels);
+            }
+
+            const chartLabels = n8nData.labels ? n8nData.labels.map(l => l.toUpperCase()) : ["NEW", "ASSIGNED", "PENDING", "SOLVED", "CLOSED"];
+
+            const chartValues = [
+                Number(document.getElementById('m-new').innerText),
+                Number(document.getElementById('m-assigned').innerText),
+                Number(document.getElementById('m-pending').innerText),
+                Number(document.getElementById('m-solved').innerText),
+                Number(document.getElementById('m-closed').innerText)
+            ];
+
+            const ctx = document.getElementById('ticketChart').getContext('2d');
+
+            if (myChart) { myChart.destroy(); }
+
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                plugins: [ChartDataLabels],
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        data: chartValues,
+                        backgroundColor: ['#4e73df', '#f6c23e', '#e74a3b', '#1cc88a', '#36b9cc'],
+                        hoverOffset: 15,
+                        borderWidth: 4,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { weight: 'bold', family: 'Segoe UI' }, padding: 15 } },
+                        // ✅ ของใหม่ที่ถูกต้อง (ลบหมดทั้งกล่องดำและตัวเลข)
+                        datalabels: {
+                            color: '#ffffff',
+                            font: { weight: 'bold', size: 14, family: 'Segoe UI' },
+                            backgroundColor: 'rgba(15, 23, 42, 0.6)',
+                            borderRadius: 6,
+                            padding: 6,
+                            // 🛠️ กฎเหล็ก: ถ้ายอดตั๋วได้ 0 ให้สั่งหายตัว (false) ปิดการวาดกล่องดำทั้งหมดไปเลย
+                            display: function (context) {
+                                var value = context.dataset.data[context.dataIndex];
+                                return value > 0;
+                            },
+                            formatter: (value) => value // โชว์ตัวเลขตามปกติได้เลย
+                        }
+                    },
+                    onClick: (event, activeElements) => {
+                        if (activeElements.length > 0) {
+                            const index = activeElements[0].index;
+                            const statusKey = n8nData.labels ? n8nData.labels[index].toLowerCase() : chartLabels[index].toLowerCase();
+                            openModal(statusKey);
+                        }
+                    }
+                }
+            });
+        }
+
+        // ฟังก์ชันกาง Modal ป๊อปอัปโชว์ข้อมูลตั๋วจริงคู่สถานที่จริง
+        function openModal(status) {
+            const modal = document.getElementById('detailsModal');
+            const title = document.getElementById('modalTitle');
+            const body = document.getElementById('modalBody');
+
+            const pb = n8nData.project_breakdown || {};
+            const tickets = pb[status] || pb[status.toUpperCase()] || [];
+
+            title.innerHTML = `<i class="fa-solid fa-folder-open"></i>  สถานะ: ${status.toUpperCase()} (${tickets.length} รายการ)`;
+            body.innerHTML = '';
+
+            if (tickets.length === 0) {
+                body.innerHTML = '<p style="color:#64748b; text-align:center; padding: 20px; font-weight:600;"><i class="fa-solid fa-inbox"></i> ไม่มีข้อมูลงานในสถานะนี้</p>';
+            } else {
+                tickets.forEach(ticket => {
+                    body.innerHTML += `
+                    <div class="ticket-item">
+                        <span class="badge badge-id"><i class="fa-solid fa-fingerprint"></i> ID: ${ticket.id || 'ไม่มีไอดี'}</span>
+                        <span class="badge badge-location"><i class="fa-solid fa-location-dot"></i> สถานที่: ${ticket.location || 'ไม่ระบุสถานที่'}</span>
+                    </div>
+                `;
+                });
+            }
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('detailsModal').style.display = 'none'; }
+        function refreshData() { showLoader("กำลังให้ AI วิเคราะห์ข้อมูลทิกเก็ตสดใหม่..."); fetchTicketData(); }
+        window.onclick = function (event) { if (event.target == document.getElementById('detailsModal')) { closeModal(); } }
+
+        // เริ่มระบบรันตั้งแต่โหลดหน้าจอแรกสุด
+        showLoader("ระบบก้าวล้ำกำลังดึงฐานข้อมูล GLPI และให้ AI คัดกรอง...");
+        fetchTicketData();
+    </script>
+
+</body>
+
+</html>
